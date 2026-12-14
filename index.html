@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Código da Dor · Corpo Primaz</title>
-<meta name="description" content="Autoavaliação guiada e gratuita em 5 minutos: 3 testes de movimento para encontrar a pista da dor que vive voltando. Corpo Primaz, Raio-X Biomecânico.">
+<meta name="description" content="Autoavaliação guiada e gratuita em 5 minutos: 3 testes de movimento para encontrar a pista da dor que vive voltando. Corpo Primaz.">
 <meta name="theme-color" content="#121212">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://codigodador.app.br/">
@@ -148,6 +148,7 @@ legend{font-weight:600;font-size:18px;margin-bottom:12px;padding:0}
 .campo input:focus{outline:none;border-color:var(--ambar)}
 .campo small{font-size:13px;color:var(--mudo)}
 .erro{color:#F2B8A0;font-size:14px}
+.dados{font-size:13px;line-height:1.5;color:var(--mudo)}
 .mapa{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:stretch}
 .nav{display:flex;flex-direction:column;justify-content:space-between;border-left:1px solid rgba(212,160,23,.5);margin-left:8px;padding:2px 0}
 .no{display:flex;align-items:center;gap:10px;margin-left:-6px;min-height:30px}
@@ -175,7 +176,6 @@ legend{font-weight:600;font-size:18px;margin-bottom:12px;padding:0}
 .dia input:checked + span{background:var(--ambar);border-color:var(--ambar);color:#141414}
 .dia input:checked + span b{color:#141414}
 .dia input:focus-visible + span{outline:2px solid var(--ambar-claro);outline-offset:2px}
-.oferta{border:1px solid var(--ambar);border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:16px;background:var(--carvao-2)}
 .preco{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .preco strong{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
 .copiar{display:flex;gap:8px;align-items:stretch}
@@ -238,6 +238,9 @@ body.modal-aberto{overflow:hidden}
 .player video{width:100%;height:100%;max-height:100vh;object-fit:contain;background:#000}
 .player-fechar{position:absolute;top:calc(14px + env(safe-area-inset-top, 0px));right:14px;z-index:2;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.55);color:#fff;font-size:26px;line-height:1;cursor:pointer}
 body.video-aberto{overflow:hidden}
+.player-carrega{position:absolute;inset:0;margin:auto;width:54px;height:54px;border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:var(--ambar);animation:gira .8s linear infinite;pointer-events:none;z-index:1;display:none}
+.player.carregando .player-carrega{display:block}
+@keyframes gira{to{transform:rotate(360deg)}}
 
 /* Gabarito com as fotos do guia */
 .gab{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -249,6 +252,8 @@ body.video-aberto{overflow:hidden}
 .gab-txt b{font-size:14px;line-height:1.25}
 .gab-txt small{font-size:12px;line-height:1.4;color:var(--apoio)}
 .gab-card:hover{border-color:var(--ambar)}
+.dor-btn{align-self:flex-start;background:none;border:1px dashed var(--linha);border-radius:8px;color:var(--apoio);font:inherit;font-size:15px;padding:10px 14px;min-height:44px;cursor:pointer}
+.dor-btn.marcada{border:2px solid var(--ambar);color:var(--texto)}
 .gab-card.marcada{border:2px solid var(--ambar);box-shadow:0 0 0 3px rgba(212,160,23,.18)}
 @media (max-width:520px){.gab{grid-template-columns:1fr}.gab-card{flex-direction:row}.gab-card img{width:110px;flex:none;aspect-ratio:3/4}}
 .tipo-pista{border-left:2px solid var(--ambar);padding-left:12px;display:flex;flex-direction:column;gap:4px}
@@ -565,20 +570,38 @@ Interrompa imediatamente qualquer teste e procure atendimento presencial se apre
 • Registro de data, hora e versão.</p>
 </div>
 </div>
-<div class="player" id="player" role="dialog" aria-modal="true" aria-label="Passo a passo do teste" aria-hidden="true"><button class="player-fechar" type="button" aria-label="Fechar vídeo">×</button><video id="player-video" controls playsinline preload="none"></video></div>
+</div>
+</div>
+<div class="player" id="player" role="dialog" aria-modal="true" aria-label="Passo a passo do teste" aria-hidden="true"><button class="player-fechar" type="button" aria-label="Fechar vídeo">×</button><span class="player-carrega" aria-hidden="true"></span><video id="player-video" controls playsinline preload="auto"></video></div>
 
 <script>
 (function(){
   var SIMBOLO = 'assets/simbolo.png';
   var FOTO = 'assets/douglas.jpg';
   var INSTAGRAM = 'https://www.instagram.com/corpoprimaz/';
-  var LINK_DESPERTAR = 'https://corpoprimaz.com.br/';
   var CHAVE = 'codigo-da-dor-v1';
 
   var estado = carregar() || novo();
 
   /* Envia o contato para o e-mail do Douglas (FormSubmit). Não bloqueia o app se falhar. */
   var EMAIL_LEADS = 'douglastoral@gmail.com';
+  function postar(dados){ try{ fetch('https://formsubmit.co/ajax/' + EMAIL_LEADS, { method:'POST', headers:{ 'Content-Type':'application/json', 'Accept':'application/json' }, body: JSON.stringify(dados) }).catch(function(){}); }catch(e){} }
+  function enviarContato(){
+    if (estado.contatoEnviado === estado.email) return;
+    estado.contatoEnviado = estado.email;
+    postar({
+      _subject: 'Novo contato do Código da Dor (começou a triagem): ' + (estado.nome || estado.email),
+      _template: 'table', _captcha: 'false',
+      Nome: estado.nome || '(não informado)', email: estado.email, _replyto: estado.email,
+      WhatsApp: estado.whats || '(não informado)',
+      'Onde dói': estado.regiao || '(não informado)',
+      'Há quanto tempo': estado.tempo || '(não informado)',
+      'Já tentou': (estado.tentou && estado.tentou.length) ? estado.tentou.join(', ') : '(não informado)',
+      'Aceitou receber conteúdos': estado.lgpd ? 'Sim' : 'Não',
+      Etapa: 'Começou a triagem. O resultado chega em outro e-mail quando a pessoa terminar os 3 testes.',
+      Data: new Date().toLocaleString('pt-BR')
+    });
+  }
   function enviarLead(){
     try {
       var r = function(k){ var v = estado.t[k]; var tp = GAB[k][tipoDe(k)]; return v==='reprovou' ? 'Reprovou' + (tp ? ' · ' + tp.nome : '') : (v==='dor' ? 'Parou por dor' : (v==='passou' ? 'Passou' : 'Não fez')); };
@@ -596,7 +619,7 @@ Interrompa imediatamente qualquer teste e procure atendimento presencial se apre
         'Douglas Toral de Souza · Fisioterapeuta · CREFITO-3 111.851-F\n' +
         'Material educativo. Não substitui avaliação de um profissional de saúde.';
       var dados = {
-        _subject: 'Novo contato do Código da Dor: ' + (estado.nome || estado.email),
+        _subject: 'Resultado do Código da Dor: ' + (estado.nome || estado.email),
         _template: 'table', _captcha: 'false',
         Nome: estado.nome || '(não informado)',
         email: estado.email,
@@ -611,7 +634,7 @@ Interrompa imediatamente qualquer teste e procure atendimento presencial se apre
         'Aceitou receber conteúdos': estado.lgpd ? 'Sim' : 'Não',
         Data: new Date().toLocaleString('pt-BR')
       };
-      fetch('https://formsubmit.co/ajax/' + EMAIL_LEADS, { method:'POST', headers:{ 'Content-Type':'application/json', 'Accept':'application/json' }, body: JSON.stringify(dados) }).catch(function(){});
+      postar(dados);
     } catch(e){}
   }
   function novo(){ return { tela:'inicio', regiao:'', tempo:'', tentou:[], alertas:[], termo:false, t:{}, tipo:{}, nome:'', email:'', whats:'', lgpd:false, dias:[] }; }
@@ -622,8 +645,10 @@ Interrompa imediatamente qualquer teste e procure atendimento presencial se apre
   var app = document.getElementById('app');
   document.addEventListener('keydown', function(e){ if (e.key==='Escape' && estado.tela==='seguranca') ir('triagem'); });
 
-  var ORDEM = ['inicio','triagem','seguranca','orientacao','t1','t2','t3','captura','resultado'];
-  var NOMES = {triagem:'Triagem', seguranca:'Segurança', orientacao:'Orientação', t1:'Teste 1', t2:'Teste 2', t3:'Teste 3', captura:'Contato'};
+  var ORDEM = ['inicio','triagem','seguranca','orientacao','t1','t2','t3','resultado'];
+  var NOMES = {triagem:'Triagem', seguranca:'Segurança', orientacao:'Orientação', t1:'Teste 1', t2:'Teste 2', t3:'Teste 3'};
+  if (estado.tela==='captura') estado.tela = estado.email ? 'resultado' : 'triagem';
+  document.body.classList.remove('video-aberto');
   if (!estado.tipo) estado.tipo = {};
   if (estado.max == null) estado.max = Math.max(0, ORDEM.indexOf(estado.tela));
   var casa = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2.5 8.5L9 3l6.5 5.5M4.5 7v8h3.5v-4.5h2V15h3.5V7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
@@ -642,7 +667,7 @@ Interrompa imediatamente qualquer teste e procure atendimento presencial se apre
   }
   function topo(semEtapas){
     return '<header class="topo"><div class="topo-l1"><div class="topo-marca"><img src="'+SIMBOLO+'" alt=""><span class="rotulo">Código da Dor</span></div>'+
-      (semEtapas ? '<span class="rotulo mudo">Raio-X Biomecânico</span>' : '<button type="button" class="inicio-btn" data-ir="inicio">'+casa+'<span>Início</span></button>')+
+      (semEtapas ? '<span class="rotulo mudo">Corpo Primaz</span>' : '<button type="button" class="inicio-btn" data-ir="inicio">'+casa+'<span>Início</span></button>')+
       '</div>'+(semEtapas?'':etapas())+'</header>';
   }
   var check = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="#D4A017" stroke-width="1.8"/></svg>';
@@ -831,7 +856,7 @@ Interrompa imediatamente qualquer teste e procure atendimento presencial se apre
   telas.inicio = function(){
     return topo(true)+
     '<section class="pilha-l entra">'+
-      '<span class="rotulo">Teste de autoavaliação do Raio-X Biomecânico</span>'+
+      '<span class="rotulo">Teste de autoavaliação gratuito</span>'+
       '<h1>Descubra em 5 minutos a causa escondida por trás da dor que <span class="virada">vive voltando.</span></h1>'+
       '<p class="apoio">Três testes de movimento, feitos em casa, sem aparelho. Você compara com a referência e descobre por onde a sobrecarga está entrando.</p>'+
       '<ul class="lista">'+
@@ -856,11 +881,19 @@ Interrompa imediatamente qualquer teste e procure atendimento presencial se apre
     var tentou=['Fisioterapia','Remédio','Pilates','Agulha ou acupuntura','Quiropraxia','Nada ainda'];
     return topo()+
     '<form class="pilha-l entra" id="f-triagem" novalidate>'+
-      '<div class="pilha"><span class="rotulo">Antes dos testes</span><h2>Me conta da sua dor.</h2><p class="apoio">Isso ajuda a ler as pistas no final.</p></div>'+
+      '<div class="pilha"><span class="rotulo">Antes dos testes</span><h2>Me conta quem é você e da sua dor.</h2><p class="apoio">Seu resultado sai logo depois do último teste, e eu também te envio por e-mail, com o guia de fotos.</p></div>'+
+      '<div class="cartao pilha">'+
+        '<div class="campo"><label for="nome">Seu primeiro nome</label><input id="nome" name="nome" autocomplete="given-name" value="'+esc(estado.nome)+'"></div>'+
+        '<div class="campo"><label for="email">Seu melhor e-mail</label><input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="Digite seu e-mail aqui" value="'+esc(estado.email)+'" required><small>É por aqui que eu te envio o resultado por escrito e o guia com as fotos de referência.</small></div>'+
+        '<div class="campo"><label for="whats">WhatsApp (opcional)</label><input id="whats" name="whats" type="tel" autocomplete="tel" inputmode="tel" placeholder="DDD + número" value="'+esc(estado.whats)+'"><small>Se quiser, te oriento o primeiro passo por lá também.</small></div>'+
+        '<div class="termo"><span class="rotulo mudo">Privacidade</span>'+
+          '<label class="termo-linha"><input type="checkbox" id="lgpd" name="lgpd"'+(estado.lgpd?' checked':'')+'><span>Aceito receber o resultado e conteúdos do Corpo Primaz. Posso sair quando quiser.</span></label></div>'+
+        '<p class="dados">Seus dados são usados para te enviar o resultado e o material de apoio. Veja como tratamos seus dados nos <button type="button" class="link-termos" data-termos-uso>Termos de Uso</button>.</p>'+
+      '</div>'+
       '<fieldset><legend>Onde dói mais hoje?</legend><div class="escolhas">'+regioes.map(function(r){return op('regiao',r,'radio',estado.regiao===r);}).join('')+'</div></fieldset>'+
       '<fieldset><legend>Há quanto tempo isso te pega?</legend><div class="escolhas">'+tempos.map(function(r){return op('tempo',r,'radio',estado.tempo===r);}).join('')+'</div></fieldset>'+
       '<fieldset><legend>O que você já tentou?</legend><div class="escolhas">'+tentou.map(function(r){return op('tentou',r,'checkbox',estado.tentou.indexOf(r)>-1);}).join('')+'</div></fieldset>'+
-      '<p class="erro" id="erro-triagem" hidden>Marque onde dói e há quanto tempo para continuar.</p>'+
+      '<p class="erro" id="erro-triagem" hidden></p>'+
       '<button class="btn" type="submit">Continuar '+seta+'</button>'+
       '<button class="link" type="button" data-ir="inicio">Voltar</button>'+
     '</form>';
@@ -944,7 +977,7 @@ Interrompa imediatamente qualquer teste e procure atendimento presencial se apre
   function cartaoGab(id,val,tipo,selo,nome,txt){
     var marcada = estado.t[id]===val && (val==='passou' || tipoDe(id)===tipo);
     return '<button type="button" class="gab-card '+(val==='passou'?'ok':'rep')+(marcada?' marcada':'')+'" data-teste="'+id+'" data-val="'+val+'" data-tipo="'+tipo+'" aria-pressed="'+marcada+'">'+
-      '<img src="assets/gab-'+id+'-'+tipo+'.jpg" alt="'+esc(nome)+'" loading="lazy">'+
+      '<img src="assets/gab-'+id+'-'+tipo+'.jpg" alt="'+esc(nome)+'" decoding="async">'+
       '<span class="gab-txt"><em>'+(marcada?'Sua resposta':selo)+'</em><b>'+nome+'</b><small>'+txt+'</small></span></button>';
   }
   function telaTeste(id){
@@ -962,9 +995,9 @@ Interrompa imediatamente qualquer teste e procure atendimento presencial se apre
           cartaoGab(id,'reprovou','b','Reprovou',g.b.nome,g.b.txt)+
         '</div>'+
         '<p class="apoio" style="font-size:14px">'+g.separa+'</p>'+
-        '<button class="link" data-teste="'+id+'" data-val="dor">Senti dor e parei o teste</button>'+
+        '<button class="dor-btn'+(estado.t[id]==='dor'?' marcada':'')+'" type="button" data-teste="'+id+'" data-val="dor" aria-pressed="'+(estado.t[id]==='dor')+'">'+(estado.t[id]==='dor'?'Sua resposta: ':'')+'Senti dor e parei o teste</button>'+
       '</div>'+
-      '<button class="link" data-ir="'+(id==='t1'?'orientacao':(id==='t2'?'t1':'t2'))+'">Voltar</button>'+
+      '<button class="link" type="button" data-ir="'+(id==='t1'?'orientacao':(id==='t2'?'t1':'t2'))+'">Voltar</button>'+
     '</section>';
   }
   telas.t1=function(){return telaTeste('t1');};
@@ -973,25 +1006,6 @@ Interrompa imediatamente qualquer teste e procure atendimento presencial se apre
 
   function reprovados(){ return ['t1','t2','t3'].filter(function(k){ return estado.t[k]==='reprovou'; }); }
   function comDor(){ return ['t1','t2','t3'].filter(function(k){ return estado.t[k]==='dor'; }); }
-
-  telas.captura = function(){
-    var r = reprovados().length, d = comDor().length;
-    var resumo = r ? (r===1?'1 pista encontrada':r+' pistas encontradas') : (d? 'Testes com dor registrados':'Seu mapa inicial está pronto');
-    return topo()+
-    '<form class="pilha-l entra" id="f-captura" novalidate>'+
-      '<div class="pilha"><span class="rotulo">'+resumo+'</span><h2>Seu Código da Dor está pronto.</h2>'+
-      '<p class="apoio">Coloque seu e-mail para liberar o resultado completo, com o padrão provável e os exercícios ligados a cada pista.</p></div>'+
-      '<div class="campo"><label for="nome">Seu primeiro nome</label><input id="nome" name="nome" autocomplete="given-name" value="'+esc(estado.nome)+'"></div>'+
-      '<div class="campo"><label for="email">Seu melhor e-mail</label><input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="Digite seu e-mail aqui" value="'+esc(estado.email)+'" required><small>É por aqui que eu te envio o resultado por escrito e o guia com as fotos de referência.</small></div>'+
-      '<div class="campo"><label for="whats">WhatsApp (opcional)</label><input id="whats" name="whats" type="tel" autocomplete="tel" inputmode="tel" placeholder="DDD + número" value="'+esc(estado.whats)+'"><small>Se quiser, te oriento o primeiro passo por lá também.</small></div>'+
-      '<div class="termo"><span class="rotulo mudo">Privacidade</span>'+
-        '<label class="termo-linha"><input type="checkbox" id="lgpd" name="lgpd"'+(estado.lgpd?' checked':'')+'><span>Aceito receber o resultado e conteúdos do Corpo Primaz. Posso sair quando quiser.</span></label></div>'+
-      '<p class="erro" id="erro-cap" hidden></p>'+
-      '<button class="btn" type="submit">Liberar meu resultado '+seta+'</button>'+
-      '<p class="demo">Seus dados são usados para te enviar o resultado e o material de apoio. Veja como tratamos seus dados nos <button type="button" class="link-termos" data-termos-uso>Termos de Uso</button>.</p>'+
-      rodape+
-    '</form>';
-  };
 
   var NOS = ['Cabeça','Ombros','Mãos','Coluna','Quadris','Joelhos','Pés'];
 
@@ -1010,7 +1024,7 @@ Interrompa imediatamente qualquer teste e procure atendimento presencial se apre
       texto = 'Você sentiu dor durante '+(dor.length===1?'um teste':'alguns testes')+'. Isso é informação: o corpo está em modo proteção. Comece pela mobilidade 90/90, com calma, e refaça os testes em alguns dias.';
     } else {
       titulo = nome+'os 3 testes passaram.';
-      texto = 'Ótimo sinal para quadril, parte de cima e glúteo. Se a dor continua voltando, a sobrecarga pode estar entrando por outro elo: pés, tornozelos, cervical ou respiração. É isso que o mapa completo investiga.';
+      texto = 'Ótimo sinal para quadril, parte de cima e glúteo. Se a dor continua voltando, a sobrecarga pode estar entrando por outro elo: pés, tornozelos, cervical ou respiração.';
     }
     var nPista = 0;
     var pistas = ['t1','t2','t3'].map(function(k,i){
@@ -1029,7 +1043,7 @@ Interrompa imediatamente qualquer teste e procure atendimento presencial se apre
     var dias=''; for (var d=1; d<=7; d++){ dias += '<label class="dia"><input type="checkbox" data-dia="'+d+'"'+(estado.dias.indexOf(d)>-1?' checked':'')+' aria-label="Dia '+d+' feito"><span><b>'+d+'</b>dia</span></label>'; }
     var feitos = estado.dias.length;
     var pistaTxt = rep.length ? rep.map(function(k){return 'Teste '+TESTES[k].n+' reprovou';}).join(', ') : (dor.length?'senti dor nos testes':'passei nos 3 testes');
-    var msg = 'MAPA + meu resultado: '+pistaTxt+'. Dor: '+(estado.regiao||'não informei')+(estado.tempo?' há '+estado.tempo.toLowerCase():'')+'.';
+    var msg = 'Meu resultado do Código da Dor: '+pistaTxt+'. Dor: '+(estado.regiao||'não informei')+(estado.tempo?' há '+estado.tempo.toLowerCase():'')+'.';
     return topo()+
     '<section class="pilha-l entra">'+
       '<div class="pilha"><span class="rotulo">Seu Código da Dor</span><h2>'+titulo+'</h2><p class="apoio">'+texto+'</p></div>'+
@@ -1043,22 +1057,8 @@ Interrompa imediatamente qualquer teste e procure atendimento presencial se apre
         '<div class="dias">'+dias+'</div>'+
         '<p class="apoio" style="font-size:14px">No 7º dia, refaça os testes e compare. A perna desceu? O joelho dobrou? O cotovelo saiu ou a coluna desencostou? O joelho entrou ou o quadril abaixou?</p>'+
         '<button class="btn sec" data-refazer="1">Refazer os testes</button></div>'+
-      '<div class="oferta" id="despertar">'+
-        '<span class="rotulo">Próximo passo · Raio-X Biomecânico</span>'+
-        '<h2>3 testes mostram a pista. <span class="virada">O mapa completo mostra o caminho.</span></h2>'+
-        '<p class="apoio">O Raio-X Biomecânico é o método completo: todas as avaliações e todos os exercícios de correção, na ordem certa, checkpoint por checkpoint, com todas as camadas de suporte.</p>'+
-        '<ul class="lista">'+
-          '<li>'+check+'<span>A Linha de 42 Dias: 12 checkpoints em 3 fases (destravar, estabilizar e integrar), com teste, gabarito e protocolo de correção</span></li>'+
-          '<li>'+check+'<span>Você só avança quando entende: 7 perguntas por checkpoint, 5 acertos liberam o próximo</span></li>'+
-          '<li>'+check+'<span>Protocolo de crise de 15 minutos para quando travar</span></li>'+
-          '<li>'+check+'<span>15 minutos por dia, em casa, acesso por 12 meses</span></li>'+
-          '<li>'+check+'<span>Camadas de suporte e 4 auditorias individuais em vídeo</span></li>'+
-        '</ul>'+
-        '<a class="btn" href="'+LINK_DESPERTAR+'" data-oferta="1">Quero o método completo '+seta+'</a>'+
-        '<p class="apoio" style="font-size:13px">42 dias é o marco de referência do método para reeducar o padrão motor e desarmar o modo de proteção. Não é promessa de prazo.</p>'+
-      '</div>'+
       '<div class="cartao pilha">'+especialista+
-        '<h3>Prefere conversar antes?</h3><p style="font-size:15px">Me manda seu resultado no direct que eu te digo por onde começar. O botão copia a mensagem e abre a conversa com o @corpoprimaz: é só colar e enviar.</p>'+
+        '<h3>Quer conversar sobre o seu resultado?</h3><p style="font-size:15px">Me manda seu resultado no direct que eu te digo por onde começar. O botão copia a mensagem e abre a conversa com o @corpoprimaz: é só colar e enviar.</p>'+
         '<div class="copiar"><code id="msg">'+esc(msg)+'</code><button class="btn sec" id="copiar" type="button">Copiar</button></div>'+
         '<a class="btn" href="https://ig.me/m/corpoprimaz" target="_blank" rel="noopener" data-direct="1">Mandar meu resultado no direct '+seta+'</a></div>'+
       rodape+
@@ -1087,12 +1087,28 @@ Interrompa imediatamente qualquer teste e procure atendimento presencial se apre
     app.querySelectorAll('[data-ir]').forEach(function(b){ b.addEventListener('click', function(e){ e.preventDefault(); ir(b.getAttribute('data-ir')); }); });
     app.querySelectorAll('[data-teste]').forEach(function(b){ b.addEventListener('click', function(){
       var id=b.getAttribute('data-teste'); estado.t[id]=b.getAttribute('data-val'); estado.tipo[id] = b.getAttribute('data-tipo') || '';
-      ir(id==='t1'?'t2':(id==='t2'?'t3':(estado.email?'resultado':'captura')));
+      salvar();
+      /* Marca a resposta e já segue para a próxima etapa */
+      app.querySelectorAll('[data-teste]').forEach(function(x){ x.classList.remove('marcada'); x.disabled = true; });
+      b.classList.add('marcada');
+      setTimeout(function(){
+        if (id==='t1') return ir('t2');
+        if (id==='t2') return ir('t3');
+        if (!estado.email) return ir('triagem');
+        enviarLead(); ir('resultado');
+      }, 350);
     }); });
     var ft = document.getElementById('f-triagem');
     if (ft) ft.addEventListener('submit', function(e){ e.preventDefault();
-      var fd = new FormData(ft); estado.regiao = fd.get('regiao')||''; estado.tempo = fd.get('tempo')||''; estado.tentou = fd.getAll('tentou');
-      if(!estado.regiao || !estado.tempo){ document.getElementById('erro-triagem').hidden=false; salvar(); return; }
+      var fd = new FormData(ft), er = document.getElementById('erro-triagem');
+      var em = String(fd.get('email')||'').trim();
+      estado.nome = String(fd.get('nome')||'').trim(); estado.whats = String(fd.get('whats')||'').trim(); estado.lgpd = !!fd.get('lgpd');
+      estado.regiao = fd.get('regiao')||''; estado.tempo = fd.get('tempo')||''; estado.tentou = fd.getAll('tentou');
+      function erro(msg, foco){ er.textContent = msg; er.hidden = false; salvar(); var f = document.getElementById(foco); if (f) f.focus(); }
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return erro('Confira o e-mail. Ele precisa ter @ e um domínio, como nome@email.com.', 'email');
+      if(!estado.lgpd) return erro('Marque a caixa de privacidade para receber o resultado.', 'lgpd');
+      if(!estado.regiao || !estado.tempo) return erro('Marque onde dói e há quanto tempo para continuar.', null);
+      estado.email = em; enviarContato(); if (window.medir && !estado.leadMedido){ estado.leadMedido = true; medir('Lead', { content_name:'Código da Dor' }); }
       ir('seguranca'); });
     var sn = document.getElementById('seg-nao');
     if (sn){
@@ -1107,13 +1123,6 @@ Interrompa imediatamente qualquer teste e procure atendimento presencial se apre
       var tm0 = document.getElementById('termo'); if (tm0) tm0.addEventListener('change', function(){ estado.termo = tm0.checked; if (tm0.checked) document.getElementById('erro-seg').hidden = true; salvar(); });
       var mf = app.querySelector('[data-fechar]'); if (mf) mf.addEventListener('click', function(e){ if (e.target===mf) ir('triagem'); });
     }
-    var fc = document.getElementById('f-captura');
-    if (fc) fc.addEventListener('submit', function(e){ e.preventDefault();
-      var fd = new FormData(fc); var em = String(fd.get('email')||'').trim(); var er = document.getElementById('erro-cap');
-      estado.nome = String(fd.get('nome')||'').trim(); estado.whats = String(fd.get('whats')||'').trim(); estado.lgpd = !!fd.get('lgpd');
-      if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){ er.textContent='Confira o e-mail. Ele precisa ter @ e um domínio, como nome@email.com.'; er.hidden=false; salvar(); return; }
-      if(!estado.lgpd){ er.textContent='Marque a caixa de consentimento para receber o resultado.'; er.hidden=false; salvar(); return; }
-      estado.email = em; enviarLead(); if (window.medir) medir('Lead', { content_name:'Código da Dor' }); ir('resultado'); });
     app.querySelectorAll('[data-dia]').forEach(function(c){ c.addEventListener('change', function(){
       var d = +c.getAttribute('data-dia'); var i = estado.dias.indexOf(d);
       if (c.checked && i<0) estado.dias.push(d); if(!c.checked && i>-1) estado.dias.splice(i,1);
@@ -1121,7 +1130,6 @@ Interrompa imediatamente qualquer teste e procure atendimento presencial se apre
     var rf = app.querySelector('[data-refazer]'); if (rf) rf.addEventListener('click', function(){ estado.t = {}; ir('t1'); });
     var zr = app.querySelector('[data-zerar]'); if (zr) zr.addEventListener('click', function(){ estado = novo(); ir('inicio'); });
     if (estado.tela==='resultado' && !window._vcMedido && window.medir){ window._vcMedido = true; medir('ViewContent', { content_name:'Resultado do Código da Dor' }); }
-    var of = app.querySelector('[data-oferta]'); if (of) of.addEventListener('click', function(){ if (window.medir) medir('InitiateCheckout', { content_name:'Raio-X Biomecânico' }); });
     var dm = app.querySelector('[data-direct]'); if (dm) dm.addEventListener('click', function(){ try{ navigator.clipboard.writeText(document.getElementById('msg').textContent); }catch(e){} });
     var cp = document.getElementById('copiar');
     if (cp) cp.addEventListener('click', function(){
@@ -1147,15 +1155,25 @@ Interrompa imediatamente qualquer teste e procure atendimento presencial se apre
 
   /* Tutorial em vídeo em tela cheia */
   (function(){
-    var pl = document.getElementById('player'), v = document.getElementById('player-video'), ultimo = null;
+    var pl = document.getElementById('player'), v = document.getElementById('player-video'), ultimo = null, aquecidos = {};
     if (!pl) return;
-    function abrir(id){ ultimo = document.activeElement; v.src = PASTA_TUTORIAL+id+'.mp4'; v.poster = PASTA_TUTORIAL+id+'.jpg';
-      pl.classList.add('on'); pl.setAttribute('aria-hidden','false'); document.body.classList.add('video-aberto');
-      var pr = v.play(); if (pr && pr.catch) pr.catch(function(){}); pl.querySelector('.player-fechar').focus(); }
-    function fechar(){ v.pause(); v.removeAttribute('src'); v.load(); pl.classList.remove('on'); pl.setAttribute('aria-hidden','true'); document.body.classList.remove('video-aberto'); if (ultimo) ultimo.focus(); }
-    document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-tutorial]'); if (b){ e.preventDefault(); abrir(b.getAttribute('data-tutorial')); } });
+    /* Começa a baixar o vídeo assim que o dedo ou o mouse encosta no botão, antes do clique terminar */
+    function aquecer(id){ if (aquecidos[id]) return; aquecidos[id] = true; var l = document.createElement('link'); l.rel = 'preload'; l.as = 'video'; l.href = PASTA_TUTORIAL+id+'.mp4'; l.type = 'video/mp4'; document.head.appendChild(l); }
+    function alvo(e){ return e.target.closest && e.target.closest('[data-tutorial]'); }
+    ['pointerdown','touchstart','mouseover','focusin'].forEach(function(ev){ document.addEventListener(ev, function(e){ var b = alvo(e); if (b) aquecer(b.getAttribute('data-tutorial')); }, {passive:true}); });
+    function abrir(id){ ultimo = document.activeElement;
+      pl.classList.add('on','carregando'); pl.setAttribute('aria-hidden','false'); document.body.classList.add('video-aberto');
+      v.poster = PASTA_TUTORIAL+id+'.jpg'; v.src = PASTA_TUTORIAL+id+'.mp4'; v.load();
+      var pr = v.play(); if (pr && pr.catch) pr.catch(function(){ pl.classList.remove('carregando'); });
+      pl.querySelector('.player-fechar').focus({preventScroll:true}); }
+    function fechar(){ v.pause(); v.removeAttribute('src'); v.load(); pl.classList.remove('on','carregando'); pl.setAttribute('aria-hidden','true'); document.body.classList.remove('video-aberto'); if (ultimo) try{ ultimo.focus({preventScroll:true}); }catch(e){} }
+    ['playing','canplay','error','pause'].forEach(function(ev){ v.addEventListener(ev, function(){ pl.classList.remove('carregando'); }); });
+    v.addEventListener('waiting', function(){ if (pl.classList.contains('on')) pl.classList.add('carregando'); });
+    document.addEventListener('click', function(e){ var b = alvo(e); if (b){ e.preventDefault(); abrir(b.getAttribute('data-tutorial')); } });
     pl.querySelector('.player-fechar').addEventListener('click', fechar);
+    pl.addEventListener('click', function(e){ if (e.target === pl) fechar(); });
     document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && pl.classList.contains('on')) fechar(); });
+    window.addEventListener('pageshow', function(){ if (!pl.classList.contains('on')) document.body.classList.remove('video-aberto'); });
   })();
 })();
 </script>
